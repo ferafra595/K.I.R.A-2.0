@@ -1,0 +1,8 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "hud",
+  "description": "L'HUD servito dal server locale puo' solo chiedere di chiudere lo schermo intero.",
+  "windows": ["overlay", "schermo"],
+  "remote": { "urls": ["http://127.0.0.1:7777/*"] },
+  "permissions": ["allow-chiudi-schermo"]
+}
