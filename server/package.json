@@ -1,0 +1,16 @@
+{
+  "name": "@jarvis/server",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "bun index.ts",
+    "compile": "bun scripts/compile.ts"
+  },
+  "dependencies": {
+    "@agentclientprotocol/sdk": "^2.12.1",
+    "@picovoice/pvrecorder-node": "^1.2.9",
+    "@picovoice/pvspeaker-node": "^1.0.3",
+    "playwright-core": "^1.65.2",
+    "sherpa-onnx-node": "1.13.8"
+  }
+}
