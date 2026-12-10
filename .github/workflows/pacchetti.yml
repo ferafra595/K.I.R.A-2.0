@@ -1,0 +1,98 @@
+# Pacchetti dell'app per macOS (Apple Silicon e Intel), Linux x64 e Windows x64.
+# Parte a mano (Actions, "Pacchetti", Run workflow) o con un tag v*. A mano i file restano come
+# artifact della corsa; con un tag v* finiscono anche nella Release di GitHub di quel tag (creata
+# se manca, come ultima versione), dove il README manda a scaricarli con la guida per installarli.
+name: Pacchetti
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  pacchetti:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - nome: macos-arm64
+            os: macos-15
+          - nome: macos-x64
+            os: macos-15-intel
+          - nome: linux-x64
+            os: ubuntu-22.04
+          - nome: windows-x64
+            os: windows-latest
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: oven-sh/setup-bun@v2
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: Librerie di sistema (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev patchelf rpm
+
+      # dmgbuild (con uvx) fa la finestra del dmg: sfondo, freccia, icone
+      - uses: astral-sh/setup-uv@v6
+        if: runner.os == 'macOS'
+
+      - name: Dipendenze
+        run: bun install
+
+      # un test che fallisce su un sistema si vede nella corsa, ma il pacchetto si fa lo stesso
+      - name: Test
+        continue-on-error: true
+        run: bun run test
+
+      - name: App
+        env:
+          CI: "true"
+        run: bun run app:build
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: jarvis-${{ matrix.nome }}
+          if-no-files-found: error
+          path: |
+            app/src-tauri/target/release/bundle/dmg/*.dmg
+            app/src-tauri/target/release/bundle/deb/*.deb
+            app/src-tauri/target/release/bundle/rpm/*.rpm
+            app/src-tauri/target/release/bundle/appimage/*.AppImage
+            app/src-tauri/target/release/bundle/nsis/*.exe
+            app/src-tauri/target/release/bundle/msi/*.msi
+
+  # solo con un tag v*: i pacchetti di tutti i sistemi nella Release del tag
+  # anche se un sistema non è partito (GitHub a volte non trova un Mac Apple Silicon libero e
+  # annulla dopo 15 minuti): gli altri pacchetti finiscono lo stesso nella Release
+  rilascio:
+    if: ${{ always() && startsWith(github.ref, 'refs/tags/v') }}
+    needs: pacchetti
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: pacchetti
+          merge-multiple: true
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          gh release view "$TAG" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || \
+            gh release create "$TAG" -R "$GITHUB_REPOSITORY" --latest --title "Jarvis $TAG" --notes "Come installarli: README, Pacchetti pronti. How to install them: README, Ready-made packages."
+          # gli artifact tengono le cartelle del bundle (dmg/, deb/...): si caricano i file, solo quelli
+          # che mancano (il dmg firmato e notarizzato a mano non va sostituito da quello ad hoc)
+          ci=$(gh release view "$TAG" -R "$GITHUB_REPOSITORY" --json assets -q '.assets[].name')
+          find pacchetti -type f | while read -r f; do
+            grep -qxF "$(basename "$f")" <<< "$ci" || gh release upload "$TAG" -R "$GITHUB_REPOSITORY" "$f"
+          done
