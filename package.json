@@ -1,0 +1,26 @@
+{
+  "name": "jarvis",
+  "private": true,
+  "license": "SEE LICENSE IN LICENSE",
+  "type": "module",
+  "workspaces": [
+    "server",
+    "web",
+    "app"
+  ],
+  "scripts": {
+    "dev": "bun --watch server/index.ts",
+    "server": "bun server/index.ts",
+    "sidecar": "bun run --cwd server compile",
+    "app": "bun run --cwd app dev",
+    "app:build": "bun run --cwd app build",
+    "typecheck": "tsc -p server && tsc -p web",
+    "test:acp": "bun server/prove/acp.ts",
+    "test:parlato": "bun server/prove/parlato.ts",
+    "test": "bun test server"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.0",
+    "@types/bun": "latest"
+  }
+}
