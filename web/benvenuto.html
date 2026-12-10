@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Benvenuto</title>
+<link rel="stylesheet" href="./benvenuto.css">
+</head>
+<body>
+  <nav id="passi" hidden>
+    <span data-p="cervello">cervello</span><span data-p="voce">voce</span><span data-p="profilo">profilo</span><span data-p="download">download</span><span data-p="microfono">microfono</span><span data-p="nome">nome</span>
+  </nav>
+
+  <!-- 1. benvenuto -->
+  <section class="passo centro" data-passo="inizio">
+    <canvas class="sfera" data-modo="nasce" style="width:300px;height:300px"></canvas>
+    <div class="marchio" id="marchio">JARVIS</div>
+    <h1>Un assistente vocale sopra il tuo agente AI</h1>
+    <p class="sotto">Usa l'abbonamento che hai già. Ascolta e parla sul tuo computer. Ci vogliono due minuti per prepararlo.</p>
+    <div class="promesse"><span>niente account nuovi</span><span>niente chiavi da incollare</span><span>scarichi solo quello che scegli</span></div>
+    <button class="bottone" data-vai="cervello">Iniziamo <span class="freccia">→</span></button>
+  </section>
+
+  <!-- 2. cervello -->
+  <section class="passo" data-passo="cervello">
+    <div class="corpo">
+      <h2>Chi pensa per <span class="nome-jarvis">Jarvis</span>?</h2>
+      <p class="sotto">Jarvis non ha un cervello suo: usa un agente AI che hai già sul computer, con il tuo abbonamento e il tuo login (non legge mai le tue credenziali). Ne basta uno. Per uno che non hai, premi «come si installa» sotto il suo nome, oppure leggi la <button class="link" id="guida-agenti">guida passo passo</button>.</p>
+      <div class="agenti" id="agenti"></div>
+      <div class="scelta-modello" id="scelta-modello" hidden>
+        <label for="modello-agente">Modello di <b id="nome-modello"></b></label>
+        <select id="modello-agente"></select>
+        <span class="nota" id="nota-modello"></span>
+      </div>
+      <div class="avviso-costi">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z"/><path d="M9 12l2 2 4-4"/></svg>
+        Le chiavi di API nell'ambiente vengono tolte prima di avviare l'agente: paghi solo l'abbonamento che hai già, niente costi a sorpresa.
+      </div>
+    </div>
+    <footer>
+      <span class="nota"><button class="link" id="ricontrolla">ricontrolla</button> · puoi cambiarlo quando vuoi nelle Impostazioni</span>
+      <button class="bottone" id="avanti-cervello" disabled>Continua <span class="freccia">→</span></button>
+    </footer>
+  </section>
+
+  <!-- 3. voce: la sfera parla con il campione, sotto le voci -->
+  <section class="passo" data-passo="voce">
+    <div class="ascolta">
+      <canvas class="sfera" data-modo="parla" data-colore="#5EEAD4" data-stati style="width:190px;height:190px"></canvas>
+      <h2>Che voce ha <span class="nome-jarvis">Jarvis</span>?</h2>
+      <p class="sotto">Tocca una voce per sentirla. Per ora non si scarica niente.</p>
+      <div class="voci" id="voci"></div>
+    </div>
+    <footer>
+      <button class="bottone secondario" data-vai="cervello">← Indietro</button>
+      <span class="nota" id="nota-voce"></span>
+      <button class="bottone" id="avanti-voce">Continua <span class="freccia">→</span></button>
+    </footer>
+  </section>
+
+  <!-- 4. profilo -->
+  <section class="passo" data-passo="profilo">
+    <div class="corpo">
+      <h2>Come lo vuoi?</h2>
+      <div class="macchina" id="macchina"></div>
+      <div class="profili" id="profili"></div>
+      <div class="sotto-profili">
+        <button class="link personalizza" id="apri-personalizza"><span class="tasto">+</span> Personalizza</button>
+        <div class="personalizzato" id="personalizzato" hidden>
+          <label>Ascolto
+            <select id="p-whisper"><option value="cohere-nano">Cohere Transcribe Nano · 690 MB · consigliato</option><option value="cohere-2b">Cohere Transcribe 2B · 1,6 GB</option><option value="tiny">Whisper tiny · 105 MB</option><option value="base">Whisper base · 160 MB</option><option value="small">Whisper small · 370 MB</option><option value="turbo">Whisper turbo · 1 GB</option></select>
+          </label>
+        </div>
+        <label class="opzione-browser" title="Jarvis usa Chrome per te: cerca, legge le pagine, compila i moduli. Serve Google Chrome installato.">
+          <input type="checkbox" id="p-browser" checked>
+          <span>Controllo del browser <small id="peso-browser">facoltativo · 3 MB</small></span>
+        </label>
+        <span class="nota">tutto si cambia dopo nelle Impostazioni</span>
+      </div>
+    </div>
+    <footer>
+      <button class="bottone secondario" data-vai="voce">← Indietro</button>
+      <button class="bottone" id="avanti-profilo">Continua <span class="freccia">→</span></button>
+    </footer>
+  </section>
+
+  <!-- 5. download: prima la lista, poi si scarica solo dal clic -->
+  <section class="passo" data-passo="download">
+    <div class="corpo scarica">
+      <div>
+        <h2 id="titolo-download">Da scaricare</h2>
+        <p class="sotto">Una volta sola. Poi <span class="nome-jarvis">Jarvis</span> ascolta senza internet: la tua voce non lascia il computer.</p>
+        <div class="file" id="file"></div>
+        <div class="totale"><span>totale <b id="totale"></b></span><span id="resta"></span></div>
+        <p class="errore" id="errore-download" hidden></p>
+      </div>
+      <div class="lato-sfera">
+        <canvas class="sfera" data-modo="riempie" style="width:300px;height:300px"></canvas>
+        <div class="perc"><span id="perc">0</span><small>%</small></div>
+      </div>
+    </div>
+    <footer>
+      <button class="bottone secondario" id="indietro-download" data-vai="profilo">← Indietro</button>
+      <span class="nota">i modelli finiscono in .jarvis/modelli nella cartella di lavoro</span>
+      <button class="bottone" id="avanti-download">Scarica <span class="freccia">→</span></button>
+    </footer>
+  </section>
+
+  <!-- 6. microfono -->
+  <section class="passo centro" data-passo="microfono">
+    <!-- l'onda mentre ascolta, la sfera quando Jarvis risponde -->
+    <div class="scena-mic" id="scena-mic">
+      <canvas class="sfera onda" data-modo="onda" data-colore="#5EEAD4" data-stati style="width:340px;height:200px"></canvas>
+      <canvas class="sfera orb" data-modo="parla" data-colore="#5EEAD4" data-stati style="width:200px;height:200px"></canvas>
+    </div>
+    <div class="grande">Prova a dire <em>«<span class="nome-jarvis">Jarvis</span>, che ore sono?»</em></div>
+    <p class="sotto" id="nota-mic">Il sistema ti chiederà il permesso per il microfono: serve per sentire quando lo chiami.</p>
+    <div class="sentito" id="sentito"><span>in ascolto…</span></div>
+    <p class="risposta" id="risposta"></p>
+    <div class="controlli">
+      <span id="c-mic">● microfono</span><span id="c-eco">● eco</span><span id="c-rumore">rumore di fondo <i class="pallini" id="rumore"></i></span>
+    </div>
+    <footer>
+      <span class="nota">non funziona? continua lo stesso: puoi scrivere i comandi o usare <span class="tasto">⌥ Spazio</span></span>
+      <button class="bottone" id="avanti-microfono">Continua <span class="freccia">→</span></button>
+    </footer>
+  </section>
+
+  <!-- 7. nome -->
+  <section class="passo" data-passo="nome">
+    <div class="nomina">
+      <div>
+        <div class="etichetta">come vuoi chiamarlo</div>
+        <label class="campo"><input id="nome" maxlength="30" spellcheck="false" autocomplete="off"></label>
+        <div class="suggeriti" id="suggeriti"></div>
+        <p class="errore" id="errore-nome" hidden>Solo lettere, da 2 a 30.</p>
+        <div class="anteprima-hud"><i></i><span class="nome-jarvis">Jarvis</span> ti ascolta…</div>
+        <div class="pronto">
+          <div><span class="tasto">⌥ Spazio</span> per chiamarlo senza parlare</div>
+          <div><span class="tasto">«<span class="nome-jarvis">Jarvis</span>, schermo intero»</span> per la vista grande</div>
+        </div>
+      </div>
+      <div class="lato-nome">
+        <canvas class="sfera" data-modo="parla" data-colore="#F1F3F7" data-stati style="width:340px;height:340px"></canvas>
+        <div class="detto" id="detto"></div>
+      </div>
+    </div>
+    <footer>
+      <span class="nota">voce, colori e agente si cambiano nelle Impostazioni</span>
+      <div class="azioni">
+        <button class="bottone secondario" id="fine-impostazioni">Impostazioni</button>
+        <button class="bottone" id="fine">Comincia <span class="freccia">→</span></button>
+      </div>
+    </footer>
+  </section>
+
+  <script type="module" src="./benvenuto.ts"></script>
+</body>
+</html>

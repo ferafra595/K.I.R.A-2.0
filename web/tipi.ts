@@ -1,0 +1,2 @@
+// Tipi condivisi con il server (stessa forma dei messaggi WebSocket).
+export { STATI, type Stato, type Messaggio, type Comando, type InfoModello, type InfoOperaio, type InfoSistema, type InfoSquadra, type InfoMembro, type InfoAspetto, type InfoMacchina, type InfoProfilo, type InfoVoceBenvenuto, type StatoCervello, type InfoConsumi, type Widget, type InfoConnettore, type PresetConnettore, type InfoTelefono } from "../server/protocollo.ts";

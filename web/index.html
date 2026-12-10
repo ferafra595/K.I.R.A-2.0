@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jarvis</title>
+<link rel="stylesheet" href="./hud.css">
+</head>
+<body>
+  <main id="hud">
+    <div id="scheda">
+      <div id="etichetta"><span id="punto"></span><span id="testo-etichetta"></span></div>
+      <div id="sottotitoli"></div>
+      <div id="permesso" hidden><span class="si">Sì</span><span class="no">No</span></div>
+      <div id="avviso" hidden></div>
+      <div id="mic-spento" hidden>microfono spento</div>
+    </div>
+    <div id="entita"></div>
+    <header id="barra">
+      <div class="sinistra">
+        <button id="pulsante-mic" type="button" aria-pressed="false" title="Spegni il microfono"></button>
+        <div><div id="nome">Jarvis</div><div id="stato-sistema"></div></div>
+      </div>
+      <div id="orologio"><div id="ora"></div><div id="data"></div></div>
+    </header>
+    <section id="pannello-operai" class="pannello">
+      <div id="blocco-squadre" hidden><h2>Squadre</h2><div id="squadre"></div></div>
+      <div id="blocco-operai"><h2>Operai</h2><div id="operai"></div></div>
+    </section>
+    <section id="pannello-attivita" class="pannello">
+      <h2>Conversazione</h2><div id="chat"></div>
+      <h2>Attività</h2><ol id="attivita"></ol>
+    </section>
+    <div id="sentito"></div>
+    <section id="in-lavoro" aria-label="Al lavoro" hidden><h2>Al lavoro</h2><div id="in-lavoro-righe"></div></section>
+    <section id="lavagna"></section>
+  </main>
+  <nav id="comandi" hidden></nav>
+  <script type="module" src="./hud.ts"></script>
+</body>
+</html>
