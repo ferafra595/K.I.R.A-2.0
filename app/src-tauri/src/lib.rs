@@ -2,6 +2,18 @@
 // finestra overlay e finestra a schermo intero. Il server Bun gira come sidecar.
 
 use std::net::TcpStream;
+use std::io::Write;
+use std::path::PathBuf;
+
+fn registra_server(testo: &str) {
+    if let Some(base) = std::env::var_os("APPDATA") {
+        let dir = PathBuf::from(base).join("jarvis");
+        let _ = std::fs::create_dir_all(&dir);
+        let file = dir.join("desktop.log");
+        if std::fs::metadata(&file).map(|m| m.len() > 2_000_000).unwrap_or(false) { let _ = std::fs::remove_file(&file); }
+        if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(file) { let _ = writeln!(f, "{testo}"); }
+    }
+}
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
@@ -74,6 +86,17 @@ fn avvia_server(app: &AppHandle) -> tauri::Result<()> {
                 .env("JARVIS_MODELLO_WORKSPACE", r.join("modello-workspace"));
         }
     }
+    #[cfg(target_os = "windows")]
+    {
+        // Stesso percorso del lancio manuale; mantiene eventuale cartella personalizzata.
+        if let Ok(home) = std::env::var("USERPROFILE") {
+            let personalizzata = std::env::var_os("JARVIS_CARTELLA").map(PathBuf::from)
+                .or_else(|| std::env::var_os("APPDATA").and_then(|p| std::fs::read_to_string(PathBuf::from(p).join("jarvis").join("cartella")).ok()).filter(|p| !p.trim().is_empty()).map(|p| PathBuf::from(p.trim())));
+            let lavoro = personalizzata.unwrap_or_else(|| PathBuf::from(home).join("jarvis-workspace"));
+            if lavoro.is_absolute() && lavoro.is_dir() { comando = comando.current_dir(&lavoro); }
+        }
+        registra_server("Avvio sidecar Windows");
+    }
     let (mut rx, figlio) = comando
         .spawn()
         .map_err(|e| tauri::Error::Anyhow(e.into()))?;
@@ -96,8 +119,8 @@ fn avvia_server(app: &AppHandle) -> tauri::Result<()> {
                         }
                     }
                 }
-                CommandEvent::Stderr(l) => eprint!("[server] {}", String::from_utf8_lossy(&l)),
-                CommandEvent::Terminated(t) => eprintln!("[server] terminato: {:?}", t.code),
+                CommandEvent::Stderr(l) => { registra_server(&format!("[stderr] {}", String::from_utf8_lossy(&l))); eprint!("[server] {}", String::from_utf8_lossy(&l)); },
+                CommandEvent::Terminated(t) => { registra_server(&format!("Server terminato: {:?}", t.code)); eprintln!("[server] terminato: {:?}", t.code); },
                 _ => {}
             }
         }

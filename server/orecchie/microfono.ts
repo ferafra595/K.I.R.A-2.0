@@ -19,6 +19,21 @@ export const audio = new EventEmitter<Eventi>();
 let worker: Worker | null = null;
 let flag: Int32Array | null = null;
 let dispositivo = "";
+let frames = 0;
+let ultimoFrame = 0;
+let picco = 0;
+let diagnostica: ReturnType<typeof setInterval> | null = null;
+
+function avviaDiagnostica() {
+  if (diagnostica) return;
+  diagnostica = setInterval(() => {
+    if (!ultimo) return;
+    console.log(`microfono: diagnostica frame=${frames}, ultimo=${ultimoFrame ? Date.now() - ultimoFrame : -1}ms, picco=${picco.toFixed(5)}, dispositivo=${dispositivo || "non rilevato"}`);
+    frames = 0; picco = 0;
+  }, 15000);
+  diagnostica.unref?.();
+}
+
 
 function avviaWorker() {
   const sab = new SharedArrayBuffer(4);
@@ -29,6 +44,7 @@ function avviaWorker() {
     const m = e.data;
     switch (m.t) {
       case "frame":
+        frames++; ultimoFrame = Date.now(); picco = Math.max(picco, m.rms);
         audio.emit("pcm", m.pcm);
         invia({ t: "volume", v: volumeDaRms(m.rms) });
         break;
@@ -50,6 +66,7 @@ function avviaWorker() {
   };
   worker.onerror = (e) => {
     console.error("microfono: worker", e.message);
+    worker?.terminate(); worker = null; flag = null;
     invia({ t: "mic", acceso: false, motore: MOTORE, errore: e.message });
   };
   worker.postMessage({ flag: sab });
@@ -67,6 +84,8 @@ function frameIo(pcm: Int16Array) {
 
 export function microfono(acceso: boolean) {
   ultimo = acceso;
+  console.log(`microfono: richiesta ${acceso ? "accensione" : "spegnimento"}`);
+  if (acceso) avviaDiagnostica();
   if (!worker && !io) {
     io = voceIO();
     if (io) {
@@ -91,7 +110,8 @@ export function microfono(acceso: boolean) {
       return;
     }
   }
-  Atomics.store(flag!, 0, acceso ? 1 : 0);
+  if (!flag) return;
+  Atomics.store(flag, 0, acceso ? 1 : 0);
   Atomics.notify(flag!, 0);
 }
 

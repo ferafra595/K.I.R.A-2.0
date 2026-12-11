@@ -58,6 +58,7 @@ let nomeDaChiedere = primoAvvio || process.env.JARVIS_CHIEDI_NOME === "1";
 let config: Config = iniziale;
 impostaCartellaModelli(p.modelli);
 console.log(`jarvis: cartella di lavoro ${p.cartella}`);
+console.log(`jarvis: avvio ${process.env.JARVIS_SIDECAR === "1" ? "desktop" : "manuale"}; cwd=${process.cwd()}; risorse=${process.env.JARVIS_RISORSE ?? "automatiche"}`);
 
 // ---------------- HTTP + WebSocket ----------------
 
@@ -610,8 +611,9 @@ async function avviaOrecchie() {
 }
 
 // Microfono acceso all'avvio (JARVIS_MIC=0 per lasciarlo spento); il menu lo spegne.
-microfono(process.env.JARVIS_MIC !== "0");
 const orecchiePronte = await avviaOrecchie();
+// Il microfono parte solo quando il trascrittore è pronto: evita frame durante il caricamento nativo.
+microfono(orecchiePronte && process.env.JARVIS_MIC !== "0");
 // Prima volta (o mancano i modelli): la configurazione guidata, che non scarica niente da sola.
 // Il nome lo chiede lei, all'ultimo passo.
 if (!orecchiePronte || primoAvvio) { nomeDaChiedere = false; guscio({ t: "mostra", vista: "benvenuto" }); }
@@ -652,7 +654,7 @@ eventi.on("guscio", (c) => {
     schermi = c.elenco.slice(0, 12);
     if (JSON.stringify(schermi) !== prima) invia(infoImpostazioni());
   }
-  if (c.t === "scorciatoia") { if (demoAttiva()) fermaDemo(); direttore.scorciatoia(); }
+  if (c.t === "scorciatoia") { console.log("guscio: scorciatoia ricevuta"); if (demoAttiva()) fermaDemo(); direttore.scorciatoia(); }
 });
 
 // ---------------- comandi dall'HUD e dalle Impostazioni ----------------
