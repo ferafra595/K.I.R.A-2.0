@@ -17,6 +17,9 @@ function cartellaAddon() {
     const d = join(process.env.JARVIS_NATIVO, PACCHETTO_SHERPA);
     if (existsSync(d)) return d;
   }
+  // Anche con avvio manuale del sidecar, cerca le risorse installate accanto all’eseguibile.
+  const locale = join(dirname(process.execPath), "risorse", "nativo", PACCHETTO_SHERPA);
+  if (existsSync(join(locale, "sherpa-onnx.node"))) return locale;
   try {
     // il pacchetto della piattaforma è una dipendenza di sherpa-onnx-node: si cerca da lì
     const daServer = createRequire(join(import.meta.dir, "..", "package.json"));

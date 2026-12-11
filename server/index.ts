@@ -588,7 +588,16 @@ async function avviaOrecchie() {
     direttore.sentito(x);
   });
   orecchie.on("voce", (v) => { direttore.voceUtente(v); invia({ t: "utente", parla: v }); });
-  if (await orecchie.avvia()) {
+  let pronta = false;
+  try { pronta = await orecchie.avvia(); }
+  catch (e) {
+    orecchie.ferma();
+    const errore = e instanceof Error ? e.message : String(e);
+    console.error("orecchie: inizializzazione fallita:", errore);
+    invia({ t: "avviso", testo: `Ascolto non disponibile: ${errore}. I comandi scritti restano disponibili.` });
+    return false;
+  }
+  if (pronta) {
     console.log(`orecchie: ${nomeAscolto(config.whisper)} pronto`);
     // primo avvio: appena può sentire, Jarvis chiede come chiamarlo (una volta sola)
     if (nomeDaChiedere && process.env.JARVIS_MIC !== "0") { nomeDaChiedere = false; setTimeout(() => direttore.chiediNome(), 1500); }

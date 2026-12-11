@@ -2,7 +2,7 @@
 // Nome richiesto da Tauri: binaries/jarvis-server-<target triple>.
 import { $ } from "bun";
 import { fileURLToPath } from "node:url";
-import { cpSync, mkdirSync, rmSync } from "node:fs";
+import { cpSync, mkdirSync, rmSync, existsSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import { PACCHETTO_SHERPA } from "../nativo/sherpa.ts";
@@ -41,7 +41,9 @@ mkdirSync(join(risorse, "nativo"), { recursive: true });
 const daServer = createRequire(join(radice, "server/package.json"));
 const daSherpa = createRequire(daServer.resolve("sherpa-onnx-node/package.json"));
 const sherpa = dirname(daSherpa.resolve(`${PACCHETTO_SHERPA}/package.json`));
-cpSync(sherpa, join(risorse, "nativo", PACCHETTO_SHERPA), { recursive: true, dereference: true });
+const destinazioneSherpa = join(risorse, "nativo", PACCHETTO_SHERPA);
+cpSync(sherpa, destinazioneSherpa, { recursive: true, dereference: true });
+if (!existsSync(join(destinazioneSherpa, "sherpa-onnx.node"))) throw new Error(`Addon audio mancante: ${destinazioneSherpa}`);
 cpSync(join(radice, "modello-workspace"), join(risorse, "modello-workspace"), { recursive: true });
 cpSync(join(radice, "web/campioni"), join(risorse, "campioni"), { recursive: true });
 // voce Qwen: il processo Python, avviato con il Python che Jarvis installa al clic

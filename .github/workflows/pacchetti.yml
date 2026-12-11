@@ -47,9 +47,8 @@ jobs:
       - name: Dipendenze
         run: bun install
 
-      # un test che fallisce su un sistema si vede nella corsa, ma il pacchetto si fa lo stesso
+      # Un test fallito blocca la distribuzione del pacchetto.
       - name: Test
-        continue-on-error: true
         run: bun run test
 
       - name: App

@@ -24,8 +24,7 @@ function avviaWorker() {
   const sab = new SharedArrayBuffer(4);
   flag = new Int32Array(sab);
   // Nell'eseguibile compilato il worker è un entrypoint a parte, con il percorso relativo a server/.
-  const compilato = import.meta.url.includes("$bunfs");
-  worker = new Worker(compilato ? "./orecchie/microfono-worker.ts" : new URL("./microfono-worker.ts", import.meta.url).href);
+  worker = new Worker(Bun.isStandaloneExecutable ? new URL("./orecchie/microfono-worker.ts", import.meta.url).href : new URL("./microfono-worker.ts", import.meta.url).href);
   worker.onmessage = (e: MessageEvent) => {
     const m = e.data;
     switch (m.t) {
@@ -82,7 +81,16 @@ export function microfono(acceso: boolean) {
     if (!acceso) invia({ t: "volume", v: 0 });
     return;
   }
-  if (!worker) avviaWorker();
+  if (!worker && !acceso) { invia({ t: "mic", acceso: false, motore: MOTORE }); return; }
+  if (!worker) {
+    try { avviaWorker(); } catch (e) {
+      worker = null; flag = null;
+      const errore = String(e);
+      console.error("microfono:", errore);
+      invia({ t: "mic", acceso: false, motore: MOTORE, errore });
+      return;
+    }
+  }
   Atomics.store(flag!, 0, acceso ? 1 : 0);
   Atomics.notify(flag!, 0);
 }
