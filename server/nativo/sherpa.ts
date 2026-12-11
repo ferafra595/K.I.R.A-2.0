@@ -12,13 +12,22 @@ import { dirname, join } from "node:path";
 const piattaforma = `${process.platform === "win32" ? "win" : process.platform}-${process.arch}`;
 export const PACCHETTO_SHERPA = `sherpa-onnx-${piattaforma}`;
 
+// Bun può leggere il filesystem con percorsi Win32 estesi, ma require(.node)
+// non li risolve sempre. Normalizziamo prima di passare il percorso al loader.
+export function percorsoAddonWindows(p: string): string {
+  if (p.startsWith("\\\\?\\UNC\\")) return "\\\\" + p.slice(8);
+  if (/^\\\\\?\\[A-Za-z]:\\/.test(p)) return p.slice(4);
+  return p;
+}
+
 function cartellaAddon() {
   if (process.env.JARVIS_NATIVO) {
-    const d = join(process.env.JARVIS_NATIVO, PACCHETTO_SHERPA);
+    const d = join(process.platform === "win32" ? percorsoAddonWindows(process.env.JARVIS_NATIVO) : process.env.JARVIS_NATIVO, PACCHETTO_SHERPA);
     if (existsSync(join(d, "sherpa-onnx.node"))) return d;
   }
   // Anche con avvio manuale del sidecar, cerca le risorse installate accanto all’eseguibile.
-  const locale = join(dirname(process.execPath), "risorse", "nativo", PACCHETTO_SHERPA);
+  const exe = process.platform === "win32" ? percorsoAddonWindows(process.execPath) : process.execPath;
+  const locale = join(dirname(exe), "risorse", "nativo", PACCHETTO_SHERPA);
   if (existsSync(join(locale, "sherpa-onnx.node"))) return locale;
   try {
     // il pacchetto della piattaforma è una dipendenza di sherpa-onnx-node: si cerca da lì

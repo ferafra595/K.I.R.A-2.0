@@ -79,6 +79,14 @@ fn avvia_server(app: &AppHandle) -> tauri::Result<()> {
         .env("JARVIS_SIDECAR", "1");
     // Risorse dell'app (vedi server/scripts/compile.ts): addon nativi, istruzioni iniziali, campioni.
     if let Ok(dir) = app.path().resource_dir() {
+        let dir = if cfg!(target_os = "windows") {
+            let raw = dir.to_string_lossy();
+            if let Some(unc) = raw.strip_prefix(r"\\?\UNC\") {
+                PathBuf::from(format!(r"\\{unc}"))
+            } else if let Some(normal) = raw.strip_prefix(r"\\?\") {
+                PathBuf::from(normal)
+            } else { dir.clone() }
+        } else { dir };
         let r = dir.join("risorse");
         if r.exists() {
             comando = comando
