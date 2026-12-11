@@ -74,5 +74,5 @@ jobs:
         run: |
           set -euo pipefail
           tag="kira-v0.1.${GITHUB_RUN_NUMBER}"
-          gh release create "$tag" release/* --target "$GITHUB_SHA" --title "KIRA 0.1.${GITHUB_RUN_NUMBER}" --notes "Aggiornamento firmato Windows x64" --draft
-          gh release edit "$tag" --draft=false --latest
+          gh release create "$tag" --repo "$GITHUB_REPOSITORY" release/* --target "$GITHUB_SHA" --title "KIRA 0.1.${GITHUB_RUN_NUMBER}" --notes "Aggiornamento firmato Windows x64" --draft
+          gh release edit "$tag" --repo "$GITHUB_REPOSITORY" --draft=false --latest
