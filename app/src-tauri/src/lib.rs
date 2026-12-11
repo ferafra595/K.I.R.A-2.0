@@ -1,6 +1,7 @@
 // Guscio Tauri di Jarvis: icona nella barra dei menu, scorciatoia globale,
 // finestra overlay e finestra a schermo intero. Il server Bun gira come sidecar.
 
+mod aggiornamenti;
 use std::net::TcpStream;
 use std::io::Write;
 use std::path::PathBuf;
@@ -434,6 +435,8 @@ pub fn run() {
     let app = tauri::Builder::default()
         .manage(Stato::default())
         .plugin(tauri_plugin_shell::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .plugin(tauri_plugin_dialog::init())
         .plugin(
             tauri_plugin_global_shortcut::Builder::new()
                 .with_handler(move |app, sc, ev| {
@@ -471,11 +474,12 @@ pub fn run() {
             let voce_schermo = MenuItem::with_id(app, "schermo", "Schermo intero", true, None::<&str>)?;
             let voce_mic = CheckMenuItem::with_id(app, "mic", "Microfono spento", true, false, None::<&str>)?;
             let voce_impostazioni = MenuItem::with_id(app, "impostazioni", "Impostazioni…", true, None::<&str>)?;
+            let voce_aggiorna = MenuItem::with_id(app, "aggiorna", "Controlla aggiornamenti…", true, None::<&str>)?;
             let voce_esci = MenuItem::with_id(app, "esci", "Esci", true, None::<&str>)?;
             let menu = Menu::with_items(app, &[
                 &voce_overlay, &voce_schermo, &voce_mic,
                 &PredefinedMenuItem::separator(app)?, &voce_impostazioni,
-                &PredefinedMenuItem::separator(app)?, &voce_esci,
+                &voce_aggiorna, &PredefinedMenuItem::separator(app)?, &voce_esci,
             ])?;
             {
                 let stato = app.state::<Stato>();
@@ -509,12 +513,14 @@ pub fn run() {
                             let _ = v.set_checked(spento);
                         }
                     }
+                    "aggiorna" => aggiornamenti::controlla(app.clone(), true),
                     "esci" => app.exit(0),
                     _ => {}
                 })
                 .build(app)?;
 
             app.global_shortcut().register(alt_spazio)?;
+            aggiornamenti::controlla(h.clone(), false);
 
             // Solo in debug: JARVIS_PROVA=1 esegue le azioni del menu in sequenza, per i test;
             // JARVIS_PROVA=schermo|overlay apre solo quella finestra.

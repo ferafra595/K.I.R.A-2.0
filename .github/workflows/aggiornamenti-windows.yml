@@ -1,0 +1,78 @@
+name: Aggiornamenti KIRA Windows
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: kira-windows-release
+  cancel-in-progress: false
+jobs:
+  build:
+    if: vars.KIRA_UPDATER_PUBLIC_KEY != ''
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - uses: dtolnay/rust-toolchain@stable
+      - run: bun install
+      - run: bun run test
+      - name: Configurazione versione e chiave pubblica
+        shell: pwsh
+        env:
+          PUBLIC_KEY: ${{ vars.KIRA_UPDATER_PUBLIC_KEY }}
+        run: |
+          $version = "0.1.${{ github.run_number }}"
+          $path = "app/src-tauri/tauri.conf.json"
+          $config = Get-Content $path -Raw | ConvertFrom-Json
+          $config.version = $version
+          $config.bundle.targets = @("nsis")
+          $config.bundle | Add-Member -NotePropertyName createUpdaterArtifacts -NotePropertyValue $true -Force
+          $config | Add-Member -NotePropertyName plugins -NotePropertyValue @{ updater = @{ pubkey = $env:PUBLIC_KEY; endpoints = @("https://github.com/ferafra595/K.I.R.A-2.0/releases/latest/download/latest.json"); windows = @{ installMode = "passive" } } } -Force
+          $config | ConvertTo-Json -Depth 30 | Set-Content $path -Encoding utf8NoBOM
+      - name: Compila e firma
+        env:
+          KIRA_UPDATER_ENABLED: "1"
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        shell: pwsh
+        run: |
+          if (-not $env:TAURI_SIGNING_PRIVATE_KEY) { throw "Chiave privata non configurata" }
+          bun run app:build
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $dir = "app/src-tauri/target/release/bundle/nsis"
+          $exe = @(Get-ChildItem $dir -Filter "*-setup.exe")
+          if ($exe.Count -ne 1) { throw "Installatore non univoco" }
+          $sig = "$($exe[0].FullName).sig"
+          if (!(Test-Path $sig)) { throw "Firma mancante" }
+          $version = "0.1.${{ github.run_number }}"
+          $tag = "kira-v$version"
+          $url = "https://github.com/ferafra595/K.I.R.A-2.0/releases/download/$tag/$($exe[0].Name)"
+          @{version=$version; notes="Aggiornamento KIRA Windows"; pub_date=(Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ"); platforms=@{"windows-x86_64"=@{signature=(Get-Content $sig -Raw).Trim(); url=$url}}} | ConvertTo-Json -Depth 8 | Set-Content "$dir/latest.json" -Encoding utf8NoBOM
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kira-windows-firmato
+          path: |
+            app/src-tauri/target/release/bundle/nsis/*-setup.exe
+            app/src-tauri/target/release/bundle/nsis/*-setup.exe.sig
+            app/src-tauri/target/release/bundle/nsis/latest.json
+          if-no-files-found: error
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: kira-windows-firmato
+          path: release
+      - name: Pubblica versione completa
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag="kira-v0.1.${GITHUB_RUN_NUMBER}"
+          gh release create "$tag" release/* --target "$GITHUB_SHA" --title "KIRA 0.1.${GITHUB_RUN_NUMBER}" --notes "Aggiornamento firmato Windows x64" --draft
+          gh release edit "$tag" --draft=false --latest
